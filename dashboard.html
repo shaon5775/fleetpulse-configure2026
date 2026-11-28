@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FleetPulse - live fleet safety</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  :root { --bg:#0f1419; --panel:#182029; --line:#26313d; --text:#e6edf3; --muted:#8b98a5;
+          --high:#ff5d5d; --medium:#ffb547; --low:#5fb3ff; --ok:#3ecf8e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.4 system-ui, Segoe UI, Roboto, sans-serif; background:var(--bg); color:var(--text); }
+  header { display:flex; align-items:center; gap:16px; padding:10px 16px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  header h1 { font-size:18px; margin:0; }
+  header .sub { color:var(--muted); font-size:12px; }
+  .kpis { display:flex; gap:10px; margin-left:auto; flex-wrap:wrap; }
+  .kpi { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:6px 12px; min-width:92px; }
+  .kpi b { display:block; font-size:18px; }
+  .kpi span { color:var(--muted); font-size:11px; }
+  main { display:grid; grid-template-columns: 1.4fr 1fr; grid-template-rows: 58vh auto; gap:12px; padding:12px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; overflow:hidden; display:flex; flex-direction:column; }
+  .card h2 { font-size:13px; margin:0; padding:8px 12px; border-bottom:1px solid var(--line); color:var(--muted); text-transform:uppercase; letter-spacing:.05em; }
+  #map { flex:1; min-height:300px; background:#0f1419; }
+  .dark-tiles { filter: invert(1) hue-rotate(180deg) brightness(.85) contrast(.9); }
+  #feed { overflow:auto; flex:1; }
+  .ev { padding:8px 12px; border-bottom:1px solid var(--line); display:grid; grid-template-columns: 8px 1fr auto; gap:10px; align-items:start; }
+  .dot { width:8px; height:8px; border-radius:50%; margin-top:6px; }
+  .high { background:var(--high); } .medium { background:var(--medium); } .low { background:var(--low); }
+  .ev .t { color:var(--muted); font-size:11px; white-space:nowrap; }
+  .ev .m { font-size:13px; } .ev .v { color:var(--muted); font-size:12px; }
+  table { width:100%; border-collapse:collapse; }
+  td, th { text-align:left; padding:6px 12px; border-bottom:1px solid var(--line); font-size:13px; }
+  th { color:var(--muted); font-weight:500; font-size:11px; text-transform:uppercase; }
+  .bar { height:6px; border-radius:3px; background:#2b3642; overflow:hidden; width:120px; }
+  .bar i { display:block; height:100%; }
+  .pill { font-size:11px; padding:2px 8px; border-radius:10px; border:1px solid var(--line); }
+  .rules { display:flex; flex-wrap:wrap; gap:8px; padding:10px 12px; }
+  .note { color:var(--muted); font-size:11px; padding:8px 12px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; grid-template-rows: 50vh auto auto auto; } }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>FleetPulse</h1>
+    <div class="sub">Live driver-safety &amp; EV-health alerts &middot; Kolkata delivery fleet &middot; powered by Condense</div>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><b id="k-veh">0</b><span>vans live</span></div>
+    <div class="kpi"><b id="k-msg">0</b><span>telemetry msgs</span></div>
+    <div class="kpi"><b id="k-ev">0</b><span>alerts</span></div>
+    <div class="kpi"><b id="k-high">0</b><span>high severity</span></div>
+    <div class="kpi"><b id="k-avg">-</b><span>avg driver score</span></div>
+  </div>
+</header>
+<main>
+  <section class="card"><h2>Live map</h2><div id="map"></div></section>
+  <section class="card"><h2>Alert feed (newest first)</h2><div id="feed"><div class="note">Waiting for events...</div></div></section>
+  <section class="card"><h2>Driver safety scores (lowest first)</h2>
+    <table><thead><tr><th>Driver</th><th>Van</th><th>Score</th><th></th><th>Status</th><th>Events</th></tr></thead><tbody id="scores"></tbody></table>
+  </section>
+  <section class="card"><h2>Alerts by rule</h2><div class="rules" id="rules"></div>
+    <div class="note" id="pipe"></div>
+    <div class="note">Data shown is SIMULATED (FleetSim) - no real vehicles or people. Zones are approximate demo zones.</div>
+  </section>
+</main>
+<script>
+const COLORS = { high:'#ff5d5d', medium:'#ffb547', low:'#5fb3ff' };
+const map = L.map('map', { zoomControl:true }).setView([22.555, 88.39], 12);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+  { attribution:'&copy; OpenStreetMap contributors', maxZoom:19, className:'dark-tiles' }).addTo(map);
+const ZONES = [[22.5868,88.4090,350,'School zone - Salt Lake Sector II'],[22.5797,88.4630,350,'School zone - New Town'],
+               [22.5390,88.3650,300,'School zone - Park Circus'],[22.5136,88.4010,300,'Hospital zone - EM Bypass']];
+ZONES.forEach(z => L.circle([z[0],z[1]], { radius:z[2], color:'#ffb547', weight:1, fillOpacity:.08 }).addTo(map).bindTooltip(z[3]));
+const markers = {};
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ago = ts => { const s = Math.max(0, Math.round((Date.now() - ts) / 1000)); return s < 60 ? s + 's ago' : Math.round(s/60) + 'm ago'; };
+function colorFor(v) { return v.last_severity ? COLORS[v.last_severity] : '#3ecf8e'; }
+async function tick() {
+  let st;
+  try { st = await (await fetch('api/state', { cache:'no-store' })).json(); } catch (e) { return; }
+  document.getElementById('k-veh').textContent = st.vehicles.length;
+  document.getElementById('k-msg').textContent = st.messages.toLocaleString();
+  const total = Object.values(st.by_rule).reduce((a,b) => a + b, 0);
+  document.getElementById('k-ev').textContent = total;
+  document.getElementById('k-high').textContent = st.events.filter(e => e.severity === 'high').length;
+  const sc = st.scores.map(s => s.score);
+  document.getElementById('k-avg').textContent = sc.length ? (sc.reduce((a,b)=>a+b,0)/sc.length).toFixed(0) : '100';
+  st.vehicles.forEach(v => {
+    if (v.lat == null) return;
+    const html = `<b>${esc(v.vehicle_id)}</b> (${esc(v.driver_id)})<br>${(v.speed_kmph||0).toFixed(0)} km/h · SoC ${v.soc_pct==null?'-':v.soc_pct.toFixed(0)+'%'} · ${v.battery_temp_c==null?'':v.battery_temp_c.toFixed(0)+'°C'}<br>alerts: ${v.alerts||0}${v.last_alert?' · last: '+esc(v.last_alert):''}`;
+    if (!markers[v.vehicle_id]) markers[v.vehicle_id] = L.circleMarker([v.lat, v.lon], { radius:7, weight:2 }).addTo(map).bindPopup(html);
+    markers[v.vehicle_id].setLatLng([v.lat, v.lon]).setStyle({ color:colorFor(v), fillColor:colorFor(v), fillOpacity:.8 }).setPopupContent(html);
+  });
+  document.getElementById('feed').innerHTML = st.events.length ? st.events.map(e => `
+    <div class="ev"><div class="dot ${esc(e.severity)}"></div>
+      <div><div class="m">${esc(e.message)}</div><div class="v">${esc(e.vehicle_id)} · ${esc(e.driver_id)} · ${esc(e.rule)}${e.zone?' · '+esc(e.zone):''}</div></div>
+      <div class="t">${ago(e.ts)}</div></div>`).join('') : '<div class="note">Waiting for events...</div>';
+  document.getElementById('scores').innerHTML = st.scores.map(s => {
+    const c = s.score >= 85 ? '#3ecf8e' : s.score >= 65 ? '#ffb547' : '#ff5d5d';
+    return `<tr><td>${esc(s.driver_id)}</td><td>${esc(s.vehicle_id)}</td><td><b>${s.score.toFixed(0)}</b></td>
+      <td><div class="bar"><i style="width:${s.score}%;background:${c}"></i></div></td>
+      <td><span class="pill" style="color:${c}">${esc(s.band)}</span></td><td>${s.events}</td></tr>`;
+  }).join('') || '<tr><td colspan="6" class="note">All drivers at 100 so far.</td></tr>';
+  document.getElementById('rules').innerHTML = Object.entries(st.by_rule).sort((a,b)=>b[1]-a[1])
+    .map(([r,n]) => `<span class="pill">${esc(r)}: <b>${n}</b></span>`).join('') || '<span class="note">none yet</span>';
+  document.getElementById('pipe').textContent = `Pipeline: ${st.topics.telemetry} → detector → ${st.topics.events} → scorer → ${st.topics.scores} · role ${st.role} · up ${st.uptime_s}s`;
+}
+tick(); setInterval(tick, 2000);
+</script>
+</body>
+</html>
