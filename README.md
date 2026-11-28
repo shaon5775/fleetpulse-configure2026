@@ -10,6 +10,8 @@ on a live map.
 > **All vehicle data in this project is SIMULATED** (our `FleetSim` generator). No real vehicles, drivers or personal
 > data are used. School/hospital zones are approximate demo zones.
 
+**Demo video (2.5 min):** https://youtu.be/-KuxzhsMT74
+
 **Live dashboard (running on Condense):** https://app.condense.io/e33d679d-9368-45ca-9e72-c88a0c51ae17/
 The simulated scenarios (harsh braking, school-zone speeding, hot battery, fault code, idling, low battery) repeat
 every 10 minutes, so fresh alerts always appear.
