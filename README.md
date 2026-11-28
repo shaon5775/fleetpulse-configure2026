@@ -10,6 +10,10 @@ on a live map.
 > **All vehicle data in this project is SIMULATED** (our `FleetSim` generator). No real vehicles, drivers or personal
 > data are used. School/hospital zones are approximate demo zones.
 
+**Live dashboard (running on Condense):** https://app.condense.io/e33d679d-9368-45ca-9e72-c88a0c51ae17/
+The simulated scenarios (harsh braking, school-zone speeding, hot battery, fault code, idling, low battery) repeat
+every 10 minutes, so fresh alerts always appear.
+
 ![architecture](architecture.svg)
 
 ## The problem
@@ -58,7 +62,7 @@ SCRAM-SHA-512/256/PLAIN), `SIM_VEHICLES` (10), `SIM_INTERVAL_MS` (1000), `GROUP_
 ### Locally (no Kafka needed)
 ```bash
 pip install -r requirements.txt
-python test_fleetpulse.py            # 9 unit tests
+python test_fleetpulse.py            # 10 unit tests
 ROLE=offline PORT=8080 python main.py  # whole pipeline in memory -> http://localhost:8080
 ```
 

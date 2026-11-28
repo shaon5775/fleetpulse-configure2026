@@ -294,8 +294,9 @@ class Van:
 
 
 class FleetSim:
-    def __init__(self, n=10, seed=7, start_ms=None):
+    def __init__(self, n=10, seed=7, start_ms=None, cycle_s=600):
         self.rng = random.Random(seed)
+        self.cycle_s = cycle_s  # scenarios repeat every cycle_s seconds so a live demo always has fresh alerts
         self.t0 = start_ms or int(time.time() * 1000)
         self.tick = 0
         self.vans: list[Van] = []
@@ -309,7 +310,8 @@ class FleetSim:
         self.vans[1].script = [(20, "brake"), (60, "speed"), (140, "brake")]
         self.vans[6].script = [(40, "speed"), (90, "brake")]
         self.vans[2].script = [(30, "hot")]
-        self.vans[4].soc = 14.0   # starts nearly empty -> low_battery alert
+        self.vans[4].soc = 14.0   # starts nearly empty -> low_battery alert, recharged later in the cycle
+        self.vans[4].script = [(5, "lowbatt"), (200, "charged")]
         self.vans[5].script = [(50, "dtc")]
         self.vans[7].script = [(10, "idle")]
 
@@ -321,11 +323,12 @@ class FleetSim:
         """Advance every van by dt_s seconds; return one raw telemetry message per van."""
         self.tick += 1
         now_s = self.tick * dt_s
+        phase = now_s % self.cycle_s if self.cycle_s else now_s
         out = []
         for v in self.vans:
             action = None
             for t_off, act in v.script:
-                if abs(now_s - t_off) < dt_s / 2 + 1e-9:
+                if abs(phase - t_off) < dt_s / 2 + 1e-9:
                     action = act
             target = {"aggressive": 46, "careful": 30, "normal": 36}[v.style] + self.rng.uniform(-4, 4)
             lat, lon = self._pos(v)
@@ -341,6 +344,10 @@ class FleetSim:
                 v.idle_left = 330
             elif action == "hot":
                 v.batt_t = 61.0
+            elif action == "lowbatt":
+                v.soc = 14.0
+            elif action == "charged":
+                v.soc = 85.0  # back from the charger
             elif action == "dtc":
                 dtc = ["P0A80"]  # hybrid/EV battery pack deterioration (example code)
             if v.idle_left > 0:

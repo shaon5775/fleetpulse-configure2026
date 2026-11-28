@@ -89,6 +89,16 @@ def test_simulator_fires_every_rule_quickly():
             "fault_code", "idling"} <= seen
 
 
+def test_simulator_scenarios_repeat():
+    sim, d, late = FleetSim(cycle_s=600), Detector(), set()
+    for i in range(1300):
+        for raw in sim.step(1.0):
+            for e in d.process(normalise(raw)):
+                if i >= 600:
+                    late.add(e["rule"])
+    assert {"harsh_brake", "low_battery", "battery_overheat", "fault_code"} <= late, late
+
+
 if __name__ == "__main__":
     import sys
     fns = [v for k, v in dict(globals()).items() if k.startswith("test_")]
