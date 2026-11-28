@@ -31,7 +31,7 @@ TELEMETRY_TOPIC = ENV("TELEMETRY_TOPIC") or PREFIX + "telemetry"
 EVENTS_TOPIC = ENV("EVENTS_TOPIC") or PREFIX + "events"
 SCORES_TOPIC = ENV("SCORES_TOPIC") or PREFIX + "scores"
 ROLE = ENV("ROLE", "offline").strip().lower()
-PORT = int(ENV("PORT", "8080"))
+PORT = int(ENV("PORT") or ENV("portNumber") or "8080")  # Condense sets portNumber when HTTPS is exposed
 RUNNING = True
 
 

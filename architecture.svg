@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 430" font-family="Segoe UI, Roboto, sans-serif">
+  <rect width="1100" height="430" fill="#ffffff"/>
+  <text x="550" y="34" text-anchor="middle" font-size="22" font-weight="700" fill="#14202b">FleetPulse on Condense - architecture</text>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4a5a6a"/>
+    </marker>
+  </defs>
+  <!-- Condense workspace frame -->
+  <rect x="200" y="60" width="700" height="300" rx="14" fill="#f3f7fb" stroke="#9fb3c8" stroke-dasharray="6 4"/>
+  <text x="215" y="84" font-size="13" fill="#4a5a6a">Condense workspace "shaon5775" (custom app fleetpulse v1.0.2, one image, ROLE env picks the stage)</text>
+  <!-- source -->
+  <rect x="20" y="150" width="150" height="110" rx="10" fill="#fff4e5" stroke="#f0a030"/>
+  <text x="95" y="182" text-anchor="middle" font-size="14" font-weight="700" fill="#14202b">10 EV vans</text>
+  <text x="95" y="202" text-anchor="middle" font-size="12" fill="#4a5a6a">Kolkata routes</text>
+  <text x="95" y="220" text-anchor="middle" font-size="12" fill="#4a5a6a">GPS, speed, SoC,</text>
+  <text x="95" y="238" text-anchor="middle" font-size="12" fill="#4a5a6a">battery temp, DTCs</text>
+  <text x="95" y="280" text-anchor="middle" font-size="11" fill="#b06000">(SIMULATED)</text>
+  <!-- producer -->
+  <rect x="230" y="150" width="140" height="110" rx="10" fill="#e8f1ff" stroke="#4a7fd4"/>
+  <text x="300" y="185" text-anchor="middle" font-size="14" font-weight="700" fill="#14202b">producer</text>
+  <text x="300" y="205" text-anchor="middle" font-size="12" fill="#4a5a6a">FleetSim, 1 msg</text>
+  <text x="300" y="222" text-anchor="middle" font-size="12" fill="#4a5a6a">per van per sec</text>
+  <!-- detector -->
+  <rect x="470" y="110" width="160" height="120" rx="10" fill="#e8f1ff" stroke="#4a7fd4"/>
+  <text x="550" y="142" text-anchor="middle" font-size="14" font-weight="700" fill="#14202b">detector</text>
+  <text x="550" y="162" text-anchor="middle" font-size="11" fill="#4a5a6a">harsh brake / accel</text>
+  <text x="550" y="177" text-anchor="middle" font-size="11" fill="#4a5a6a">school-zone speeding</text>
+  <text x="550" y="192" text-anchor="middle" font-size="11" fill="#4a5a6a">idling, low SoC, hot battery</text>
+  <text x="550" y="207" text-anchor="middle" font-size="11" fill="#4a5a6a">fault codes, signal lost</text>
+  <!-- scorer -->
+  <rect x="700" y="150" width="170" height="120" rx="10" fill="#e8f1ff" stroke="#4a7fd4"/>
+  <text x="785" y="182" text-anchor="middle" font-size="14" font-weight="700" fill="#14202b">scorer + dashboard</text>
+  <text x="785" y="202" text-anchor="middle" font-size="11" fill="#4a5a6a">rolling 0-100 driver score</text>
+  <text x="785" y="217" text-anchor="middle" font-size="11" fill="#4a5a6a">map, alert feed, scores</text>
+  <text x="785" y="232" text-anchor="middle" font-size="11" fill="#4a5a6a">HTTPS (exposed by Condense)</text>
+  <!-- topics -->
+  <rect x="375" y="290" width="150" height="40" rx="20" fill="#eef9f1" stroke="#3ea86b"/>
+  <text x="450" y="315" text-anchor="middle" font-size="12" fill="#14202b">shaon5775_telemetry</text>
+  <rect x="560" y="290" width="140" height="40" rx="20" fill="#eef9f1" stroke="#3ea86b"/>
+  <text x="630" y="315" text-anchor="middle" font-size="12" fill="#14202b">shaon5775_events</text>
+  <rect x="735" y="290" width="140" height="40" rx="20" fill="#eef9f1" stroke="#3ea86b"/>
+  <text x="805" y="315" text-anchor="middle" font-size="12" fill="#14202b">shaon5775_scores</text>
+  <text x="625" y="352" text-anchor="middle" font-size="11" fill="#3ea86b">shared Condense-managed Kafka (SASL/SCRAM), team prefix ACL</text>
+  <!-- user -->
+  <rect x="930" y="150" width="150" height="110" rx="10" fill="#fdecec" stroke="#d65a5a"/>
+  <text x="1005" y="185" text-anchor="middle" font-size="14" font-weight="700" fill="#14202b">Dispatcher</text>
+  <text x="1005" y="205" text-anchor="middle" font-size="12" fill="#4a5a6a">sees alerts live,</text>
+  <text x="1005" y="222" text-anchor="middle" font-size="12" fill="#4a5a6a">calls driver, routes</text>
+  <text x="1005" y="239" text-anchor="middle" font-size="12" fill="#4a5a6a">van to charger</text>
+  <!-- arrows -->
+  <line x1="170" y1="205" x2="228" y2="205" stroke="#4a5a6a" stroke-width="2" marker-end="url(#a)"/>
+  <line x1="370" y1="220" x2="420" y2="290" stroke="#4a5a6a" stroke-width="2" marker-end="url(#a)"/>
+  <line x1="470" y1="290" x2="520" y2="232" stroke="#4a5a6a" stroke-width="2" marker-end="url(#a)"/>
+  <line x1="600" y1="232" x2="620" y2="288" stroke="#4a5a6a" stroke-width="2" marker-end="url(#a)"/>
+  <line x1="660" y1="290" x2="720" y2="272" stroke="#4a5a6a" stroke-width="2" marker-end="url(#a)"/>
+  <line x1="525" y1="300" x2="700" y2="250" stroke="#9fb3c8" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#a)"/>
+  <line x1="800" y1="272" x2="805" y2="288" stroke="#4a5a6a" stroke-width="2" marker-end="url(#a)"/>
+  <line x1="870" y1="205" x2="928" y2="205" stroke="#4a5a6a" stroke-width="2" marker-end="url(#a)"/>
+  <text x="550" y="400" text-anchor="middle" font-size="12" fill="#4a5a6a">Dashed line: scorer also reads telemetry for the live map. All three stages are the same tested Python image (fleetpulse.py rules + main.py Kafka I/O).</text>
+</svg>
