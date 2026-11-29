@@ -64,7 +64,7 @@ SCRAM-SHA-512/256/PLAIN), `SIM_VEHICLES` (10), `SIM_INTERVAL_MS` (1000), `GROUP_
 ### Locally (no Kafka needed)
 ```bash
 pip install -r requirements.txt
-python test_fleetpulse.py            # 10 unit tests
+python test_fleetpulse.py            # 11 unit tests (incl. a 6-hour fleet run)
 ROLE=offline PORT=8080 python main.py  # whole pipeline in memory -> http://localhost:8080
 ```
 

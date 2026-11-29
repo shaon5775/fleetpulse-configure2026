@@ -23,7 +23,7 @@ import time
 from collections import Counter, deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from fleetpulse import Detector, FleetSim, Scorer, normalise
+from fleetpulse import Detector, FleetSim, Scorer, current_score, normalise
 
 ENV = os.environ.get
 PREFIX = ENV("TOPIC_PREFIX", "shaon5775_")
@@ -182,7 +182,8 @@ class Live:
                 "role": ROLE, "uptime_s": int(time.time() - self.started), "messages": self.msgs,
                 "topics": {"telemetry": TELEMETRY_TOPIC, "events": EVENTS_TOPIC, "scores": SCORES_TOPIC},
                 "vehicles": list(self.vehicles.values()), "events": list(self.events)[:60],
-                "scores": sorted(self.scores.values(), key=lambda s: s["score"]),
+                "scores": sorted((current_score(s, int(time.time() * 1000)) for s in self.scores.values()),
+                                 key=lambda s: s["score"]),
                 "by_rule": dict(self.by_rule), "stats": dict(STATS),
             }
 

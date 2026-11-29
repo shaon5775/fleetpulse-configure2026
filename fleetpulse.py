@@ -224,7 +224,14 @@ class Detector:
 # 4. Driver safety score (0-100, rolling)
 # ---------------------------------------------------------------------------
 PENALTY = {"harsh_brake": 4, "harsh_accel": 2, "overspeed": 5, "school_zone_speeding": 12, "idling": 1}
-RECOVERY_PER_MIN = 0.5  # clean driving slowly earns points back
+RECOVERY_PER_MIN = 3.0  # clean driving earns points back (an hour of clean driving undoes a bad day)
+
+
+def current_score(s: dict, now_ms: int) -> dict:
+    """Score record as it stands now: adds the recovery earned since the driver's last event."""
+    mins = max(0.0, (now_ms - s.get("ts", now_ms)) / 60000)
+    score = round(min(100.0, s["score"] + mins * RECOVERY_PER_MIN), 1)
+    return dict(s, score=score, band=band(score))
 
 
 class Scorer:
@@ -364,6 +371,8 @@ class FleetSim:
                 v.frac -= 1.0
                 v.seg = (v.seg + 1) % len(v.route)
             v.soc = max(3.0, v.soc - v.speed * dt_s / 3600 * 0.12)
+            if v.soc < 20 and v is not self.vans[4]:
+                v.soc = 90.0  # other vans visit a charger before running low (only van 105 shows low battery)
             v.batt_t += (-0.05 if v.batt_t > 34 else 0.01) + v.speed / 4000
             lat, lon = self._pos(v)
             out.append({

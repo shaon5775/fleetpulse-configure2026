@@ -74,8 +74,8 @@ def test_scorer_penalty_and_recovery():
     ev = {"rule": "school_zone_speeding", "driver_id": "D1", "vehicle_id": "V1", "ts": 0}
     out = s.apply(ev)
     assert out["score"] == 88 and out["band"] == "safe"
-    out = s.apply(dict(ev, rule="harsh_brake", ts=60_000 * 10))  # 10 min later: +5 back, -4
-    assert out["score"] == 89
+    out = s.apply(dict(ev, rule="harsh_brake", ts=60_000 * 2))  # 2 min later: +6 back, -4
+    assert out["score"] == 90
     assert s.apply(dict(ev, rule="low_battery")) is None
 
 
@@ -97,6 +97,25 @@ def test_simulator_scenarios_repeat():
                 if i >= 600:
                     late.add(e["rule"])
     assert {"harsh_brake", "low_battery", "battery_overheat", "fault_code"} <= late, late
+
+
+def test_long_run_stays_readable():
+    """6 simulated hours: low battery only for the scripted van, and scores do not sink to zero."""
+    from fleetpulse import Scorer, current_score
+    sim, d, sc = FleetSim(), Detector(), Scorer()
+    low = set(); last = {}
+    for _ in range(6 * 3600):
+        for raw in sim.step(1.0):
+            for e in d.process(normalise(raw)):
+                if e["rule"] == "low_battery":
+                    low.add(e["vehicle_id"])
+                r = sc.apply(e)
+                if r:
+                    last[r["driver_id"]] = r
+    now = sim.t0 + sim.tick * 1000
+    scores = sorted(current_score(r, now)["score"] for r in last.values())
+    assert low == {"KOL-EV-105"}, low
+    assert scores[len(scores) // 2] >= 60, scores
 
 
 if __name__ == "__main__":
