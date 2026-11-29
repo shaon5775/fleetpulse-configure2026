@@ -16,6 +16,18 @@ on a live map.
 The simulated scenarios (harsh braking, school-zone speeding, hot battery, fault code, idling, low battery) repeat
 every 10 minutes, so fresh alerts always appear.
 
+### For the jury — how to see it on Condense
+* **Workspace:** `shaon5775` (Configure 2026) → **Sandbox** environment → **Pipelines**. Three stages, all *Running* on
+  version **v1.0.4** of our custom app: `fleetpulse-producer`, `fleetpulse-detector`, `fleetpulse-scorer`.
+  (`shaon5775_envcheck_sim` is only an early connection check, not part of FleetPulse.)
+* **App code inside Condense:** Applications → Published → `fleetpulse` (Transform). Same code as this repo.
+* **Kafka topics** (hackathon cluster, Kafka portal): `shaon5775_telemetry` → `shaon5775_events` → `shaon5775_scores`.
+* **Live dashboard (no login):** link above. Raw JSON: add `api/state` to the link.
+* **What to look for:** the alert feed fills within a minute (harsh brake, school-zone speeding, hot battery, fault
+  code, idling); van `KOL-EV-105` shows low battery; driver scores drop on each alert and recover with clean driving.
+* **No passwords are shared anywhere.** Kafka credentials exist only in masked Condense ENV fields.
+* **Architecture diagram + Condense pipeline screenshots:** [`shaon5775.zip`](shaon5775.zip).
+
 ![architecture](architecture.svg)
 
 ## The problem
